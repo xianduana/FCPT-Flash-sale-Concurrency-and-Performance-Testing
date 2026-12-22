@@ -1,0 +1,24 @@
+body{margin:0;background:#f1f5f8;color:#162c42;font:16px/1.6 system-ui}
+header{background:#122842;color:white;padding:18px 6%}
+header strong{letter-spacing:2px;margin-right:18px;color:#75e7c8}
+small,.right{float:right}
+main{max-width:960px;margin:6vh auto;padding:0 5%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+section{min-width:0;padding:30px;background:white;border:1px solid #dae1ed;border-radius:16px}
+h2{margin:0 0 20px;font-size:21px}
+input,select,button{padding:11px 16px;border-radius:8px;font:inherit}
+input,select{display:block;margin:8px 0 20px;border:1px solid #bbc9dc;width:100%;box-sizing:border-box}
+button{background:#116655;color:white;border:none;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.quiet{background:none;color:#116655}
+.end{display:block;background:#f4f6fa;color:#394d63;margin-top:26px}
+code{overflow-wrap:anywhere;font-size:13px}
+[role=alert]{color:#ad3824}
+.result{background:#edf8f4;padding:14px;margin-top:18px;font-size:14px}
+.art{display:grid;place-items:center;height:215px;background:repeating-linear-gradient(135deg,#14304a 0 12px,#173550 12px 14px);border-radius:12px;margin-bottom:22px}
+.ticket{transform:rotate(-9deg);background:#8ce6cd;padding:18px 24px;border-radius:9px;letter-spacing:3px;font-weight:bold;box-shadow:0 14px 25px #07182b88}
+.ticket b{float:right}
+.ticket span{display:block;border-top:2px dashed #216b62;margin-top:12px;padding-top:10px}
+em{float:right;color:#116655;font:15px system-ui}
+progress{width:100%;accent-color:#116655}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.art{height:155px}section{padding:18px}}

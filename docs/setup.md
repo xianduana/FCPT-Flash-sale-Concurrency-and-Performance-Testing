@@ -1,6 +1,6 @@
 ﻿# Windows 开发工具清单
 
-本轮仅规划。当前终端可找到 Git 和 Python 3.14，未从 PATH 找到 node、npm、psql、k6、docker。已安装但未配置 PATH 的工具需另外核对。
+本机已完成工具安装。下表供新环境准备使用，扩展服务按阶段接入。
 
 | 阶段 | 工具 | 用途 |
 | --- | --- | --- |
@@ -14,3 +14,23 @@
 | 扩展 | Redis、Prometheus、Grafana | 分别用于缓存或预扣库存对照实验、历史指标采集和跨轮可视化。首版使用 PostgreSQL 和内置看板 |
 
 推荐先准备数据库与 Python 环境，再装 Node.js，进入并发阶段前装 k6。数据库连接串保存在本地环境变量中，控制台和归档均需隐藏密码。开发阶段固定依赖版本并在报告中记录数据库连接池大小、服务进程数及压测工具版本。
+
+## V0.1 本地启动
+
+在 FCPT 根目录执行。准备已有的本机 fcpt 数据库，迁移用户需有 public 建表权限。默认 postgres，可用 FCPT_USER 指定。密码在终端隐藏输入，进程结束后失效。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m backend.start
+```
+
+另开一个终端，在项目根目录执行以下命令。已有依赖时只需启动两个服务。
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+浏览器打开 http://127.0.0.1:5173 ，接口文档在 http://127.0.0.1:8000/docs 。当前为本机单进程开发环境，数据库迁移与应用暂用同一账号。后续压测前分离应用与只读对账权限。

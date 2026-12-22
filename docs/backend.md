@@ -37,3 +37,102 @@
 ## 4. 可观察性
 
 购买入口登记在途数，在所有退出路径回收。每秒输出当前值与桶内峰值，短突发也保留峰值。控制接口流量单独计数。服务进程 CPU 按主机逻辑核数归一到 0–100%，内存用 RSS MiB。单独标注数据库锁等待会话数和采样时间。采集失败返回空值与原因。压测器的客户端延迟与服务端处理耗时分别记录。
+
+## 5. 已确认架构与 V0.1 实现边界
+
+场次创建时冻结 strategy，首版只开放 postgres。V0.7 增加 redis_pg，Redis 原子预扣，PostgreSQL 提交决定购买成功。按场次和请求标识预扣，确定回滚后仅补偿一次，提交结果未知先查库。重建期间关闭入口，核对预扣、余量和购买记录后再恢复。两种策略共用购买契约。
+
+V0.1 仅实现 POST /api/runs（输入 stock，整数 0 至 1000000，固定 F01/manual）、GET /api/runs/active（run 为对象或 null）、GET /api/runs/{run_id} 和 POST /api/runs/{run_id}/cancel。取消仅允许 READY → ABORTED，保留记录。错误使用 FastAPI detail。启动、购买、压测与报告按后续版本交付。
+
+[迁移 001](../db/migrations/001_baseline.sql) 用部分唯一索引限制活动场次，库存表通过组合外键绑定初始库存，购买记录引用库存场次。创建场次与库存同事务提交。迁移按文件名排序、事务加锁、记录校验和，已应用文件保持只读，变更追加新脚本。
+
+## 6. 研发过程记录
+
+### V0.1 · 2026-12-22 · 数据关系与事务设计
+
+```mermaid
+erDiagram
+    RUNS ||--|| INVENTORY : initializes
+    INVENTORY ||--o{ PURCHASES : records
+    RUNS {
+        uuid run_id PK
+        text scenario
+        text mode
+        text strategy
+        jsonb config
+        int stock
+        text status
+        timestamptz created_at
+        timestamptz started_at
+        timestamptz ended_at
+        text end_reason
+    }
+    INVENTORY {
+        uuid run_id PK,FK
+        int stock FK
+        int remaining
+    }
+    PURCHASES {
+        uuid purchase_id PK
+        uuid run_id FK
+        text user_id
+        uuid request_id
+        timestamptz created_at
+    }
+```
+
+图中一对一是业务要求。库存主键保证每轮至多一条，创建事务负责保证每轮都有一条。inventory 重复保存 stock，使 CHECK 能在同一行验证剩余量上下界。组合外键 (run_id, stock) 保证初始值与 runs 一致。purchases 的用户唯一和请求唯一均以场次为范围。独立的 fcpt_migrations 表记录文件名、摘要和执行时间。
+
+```mermaid
+sequenceDiagram
+    participant UI as 场次页
+    participant API as FastAPI
+    participant DB as PostgreSQL
+    UI->>API: POST /api/runs
+    alt stock 非整数或超出 0 至 1000000
+        API-->>UI: 422
+    else 参数合法
+        API->>DB: 在事务中插入 READY 场次
+        alt 活动场次唯一索引冲突
+            DB-->>API: 无新增行
+            API-->>UI: 409
+        else 创建成功
+            API->>DB: 插入库存并联查场次
+            alt 事务成功提交
+                API-->>UI: 201 和场次快照
+            else 写入失败
+                API->>DB: 回滚事务
+                API-->>UI: 503
+            end
+        end
+    end
+    UI->>API: GET /api/runs/active
+```
+
+**状态边界**　当前可创建 READY，并通过条件更新从 READY 取消为 ABORTED。取消写入结束时间和原因，释放活动场次名额，保留原库存与记录。其余状态仅在表约束中预留。当前每个请求单独建立连接，后续做性能基准时需记录连接方式，避免把建连成本归因到库存锁。
+
+### V0.2 · 2026-12-22 · 手动抢购事务
+
+```mermaid
+sequenceDiagram
+    participant U as 商品页
+    participant A as FastAPI
+    participant D as PostgreSQL
+    U->>A: 用户 ID 与请求 UUID
+    A->>D: 事务内共享锁定场次，确认 RUNNING
+    A->>D: 排他锁定同场库存行
+    A->>D: 依次检查请求归属、用户购买、余量
+    alt 首次且有库存
+        A->>D: 库存减一并插入购买
+        D-->>A: 提交
+        A-->>U: 201 CREATED
+    else 重试、已购、售罄或归属冲突
+        A-->>U: 返回原购买号、售罄或 409
+    end
+```
+
+手动场次通过 start 从 READY 进入 RUNNING。stop 取得场次排他锁，等待持共享锁的购买事务结束，直接提交 FINISHED。重复停止返回原终态。自动压测才需分阶段排空、对账。始终先锁场次再锁库存，READ COMMITTED 下等待库存锁后再单独查询购买记录，避免使用旧快照。写入失败回滚，响应丢失可在开放期按原请求重试。
+
+### V0.3 · 2026-12-22 · 场景标识
+
+创建场次允许可选 scenario，默认 F01，另接受 C01、C02-same 和 C02-distinct。当前由外部脚本驱动，模式仍为 manual。场次表保留场景标识，便于将数据库快照与报告关联。

@@ -1,4 +1,6 @@
 import { createApp } from 'vue'
 import Setup from './pages/Setup.vue'
 
-createApp(Setup).mount('#app')
+import Load from './pages/Load.vue'
+
+createApp(new URLSearchParams(location.search).has('load') ? Load : Setup).mount('#app')

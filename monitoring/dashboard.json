@@ -1,0 +1,264 @@
+{
+  "uid": "fcpt",
+  "title": "FCPT · 抢购性能",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {
+    "from": "now-5m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "购买吞吐 · 每秒完成",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fcpt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fcpt_rps",
+          "legendFormat": "rps"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "购买并发 · 当前与秒内峰值",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fcpt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fcpt_inflight",
+          "legendFormat": "inflight"
+        },
+        {
+          "refId": "B",
+          "expr": "fcpt_peak",
+          "legendFormat": "peak"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "服务端购买耗时",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fcpt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fcpt_p95",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "B",
+          "expr": "fcpt_p99",
+          "legendFormat": "p99"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "数据库会话与锁等待",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fcpt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fcpt_db_sessions",
+          "legendFormat": "db_sessions"
+        },
+        {
+          "refId": "B",
+          "expr": "fcpt_db_waiting",
+          "legendFormat": "db_waiting"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "主机与后端 CPU",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fcpt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fcpt_host_cpu",
+          "legendFormat": "host_cpu"
+        },
+        {
+          "refId": "B",
+          "expr": "fcpt_cpu",
+          "legendFormat": "cpu"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "后端常驻内存",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fcpt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fcpt_rss",
+          "legendFormat": "rss"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "decmbytes",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "主机内存使用率",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fcpt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fcpt_memory",
+          "legendFormat": "memory"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "购买处理异常",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fcpt-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "fcpt_errors",
+          "legendFormat": "errors"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

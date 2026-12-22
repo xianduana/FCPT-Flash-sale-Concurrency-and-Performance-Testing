@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import './sale.css'
 
-type Run = { run_id:string; stock:number; remaining:number; status:string }
+type Run = { run_id:string; stock:number; remaining:number; status:string; mode:string }
 type Receipt = { request_id:string; code:string; purchase_id?:string }
 const run = ref<Run|null>(null)
 const stock = ref(100)
@@ -67,7 +67,7 @@ onMounted(() => act('refresh'))
 </script>
 
 <template>
-  <header><strong>FCPT</strong> 并发测试台 <small>F01　/　手动基线</small></header>
+  <header><strong>FCPT</strong> 并发测试台 <a href="/?load">压测控制台 →</a></header>
   <main>
     <button class="quiet right" :disabled="busy" @click="act('refresh')">刷新 ↻</button>
     <h1>限量抢购</h1>
@@ -80,6 +80,7 @@ onMounted(() => act('refresh'))
         <button :disabled="busy">创建场次 →</button>
       </form>
     </section>
+    <section v-else-if="run.mode === 'load'">自动压测进行中，<a href="/?load">查看进度</a></section>
     <template v-else>
       <p>场次 ID　<code>{{ run.run_id }}</code></p>
       <div class="grid">

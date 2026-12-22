@@ -1,5 +1,6 @@
 body{margin:0;background:#f1f5f8;color:#162c42;font:16px/1.6 system-ui}
 header{background:#122842;color:white;padding:18px 6%}
+header a{float:right;color:#8ce6cd;text-decoration:none}
 header strong{letter-spacing:2px;margin-right:18px;color:#75e7c8}
 small,.right{float:right}
 main{max-width:960px;margin:6vh auto;padding:0 5%}

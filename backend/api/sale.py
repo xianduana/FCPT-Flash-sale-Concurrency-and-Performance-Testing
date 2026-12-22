@@ -1,6 +1,8 @@
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response, Header
+from backend.control import load
+from backend.control.monitor import track_purchase
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.storage.database import connect
@@ -14,13 +16,17 @@ class Purchase(BaseModel):
     request_id: UUID
 
 
-def lock_run(db, run_id, *, exclusive=False):
+def lock_run(db, run_id, *, exclusive=False, key=None):
     lock = "FOR UPDATE" if exclusive else "FOR SHARE"
     row = db.execute(
-        f"SELECT status FROM public.runs WHERE run_id=%s {lock}", (run_id,)
+        f"SELECT status, mode FROM public.runs WHERE run_id=%s {lock}", (run_id,)
     ).fetchone()
     if not row:
         raise HTTPException(404, "场次不存在")
+    if row["mode"] == "load":
+        job = load.current
+        if not job or job.id != str(run_id) or key != job.key:
+            raise HTTPException(409, "压测场次由控制台管理")
     return row["status"]
 
 
@@ -51,9 +57,9 @@ def stop(run_id: UUID):
 
 
 @router.post("/buy", responses={201: {"description": "首次购买成功"}})
-def buy(run_id: UUID, body: Purchase, response: Response):
-    with connect() as db:
-        if lock_run(db, run_id) != "RUNNING":
+def buy(run_id: UUID, body: Purchase, response: Response, x_fcpt_load: str | None = Header(None)):
+    with track_purchase(), connect() as db:
+        if lock_run(db, run_id, key=x_fcpt_load) != "RUNNING":
             raise HTTPException(409, "场次未开放")
         stock = db.execute("""
             SELECT remaining FROM public.inventory WHERE run_id=%s FOR UPDATE

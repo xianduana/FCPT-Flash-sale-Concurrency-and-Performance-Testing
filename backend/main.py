@@ -8,12 +8,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.api.sale import router
+from backend.control import load, monitor
 from backend.storage.database import connect
 
-app = FastAPI(title="FCPT", version="0.3.0")
+app = FastAPI(title="FCPT", version="0.5.0", lifespan=monitor.lifespan)
+app.get("/metrics", include_in_schema=False)(monitor.metrics)
 
 
 app.include_router(router)
+app.include_router(load.router)
 
 class ManualRun(BaseModel):
     scenario: Literal["F01", "C01", "C02-same", "C02-distinct"] = "F01"

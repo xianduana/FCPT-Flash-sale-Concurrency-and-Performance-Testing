@@ -1,6 +1,6 @@
 ﻿# FCPT · 限量抢购并发一致性与性能测试平台
 
-2026-12-22 · V0.2 手动抢购已接入 PostgreSQL，见 [启动说明](docs/setup.md)。后续版本按目标规格推进。
+2026-12-22 · V0.4 已接入本地 k6 压测控制台，见 [启动说明](docs/setup.md)。后续版本按目标规格推进。
 
 两名用户同时抢最后一件商品。两人都看到成功，库存也恰好为零。如何证明发生了超卖？从客户端记录找到两个不同的成功用户，再查数据库中的购买记录。即使数据库只记了一笔，也能查出另一个用户收到的错误承诺。
 
@@ -33,7 +33,7 @@
 
 ## 系统架构
 
-实线表示 V0.2 已接通的调用，虚线表示后续规划。箭头从调用方指向被调用方。Redis、Prometheus、Grafana 已在本机安装，业务集成按版本推进。
+实线表示 V0.5 已接通的调用，虚线表示后续规划。箭头从调用方指向被调用方。Redis、Prometheus、Grafana 已在本机安装，业务集成按版本推进。
 
 ```mermaid
 flowchart LR
@@ -42,18 +42,18 @@ flowchart LR
     A --> D[(PostgreSQL fcpt)]
     M[启动迁移器] --> D
     Q[DBeaver 人工核对] --> D
-    U -.-> T[测试控制台]
-    T -.-> C[场次控制器]
-    C -.-> K[k6 发压进程]
-    K -.-> B[FastAPI 抢购接口]
+    U --> T[测试控制台]
+    T --> C[场次控制器]
+    C --> K[k6 发压进程]
+    K --> B[FastAPI 抢购接口]
     P[商品页] --> B
     B --> D
     B -.-> R[(Redis 预扣)]
     C -.-> O[独立判定程序]
     O -.-> D
     O -.-> E[请求明细与运行证据]
-    G[Grafana] -.-> H[Prometheus]
-    H -.-> X[服务与数据库指标采集端]
+    G[Grafana] --> H[Prometheus]
+    H --> X[服务与数据库指标采集端]
 ```
 
 ## 研发过程记录
@@ -82,4 +82,14 @@ flowchart LR
 
 ### V0.3 · 2026-12-22 · 并发一致性实验
 
-[场景执行器](tests/functional/concurrency.py) 经 HTTP 发起购买，[独立判定](tests/oracle/consistency.py) 对照 PostgreSQL 快照。重启后端后按 [实验说明](docs/testing.md) 运行。快速模式 5/5 通过，完整模式待测。
+[场景执行器](tests/functional/concurrency.py) 经 HTTP 发起购买，[独立判定](tests/oracle/consistency.py) 对照 PostgreSQL 快照。重启后端后按 [实验说明](docs/testing.md) 运行。快速模式 5/5 通过，完整模式 25/25 通过。
+
+### V0.4 · 2026-12-22 · k6 压测控制台
+
+[打开控制台](http://127.0.0.1:5173/?load) → 预览计划 → 启动。首次建议 W01。每轮在 artifacts/<run_id>/ 下生成 config.json、events.jsonl、k6.log、summary.json。压测时保持后端运行，先点停止再关闭服务。最近场次保存在单进程内存中，重启后查看本地归档。若后端被强制终止，需人工核查残留进程和 RUNNING 场次。
+
+[控制器](backend/control/load.py) · [场景脚本](tests/load/sale.js) · [页面](frontend/src/pages/Load.vue) · [验收记录](docs/testing.md)
+
+### V0.5 · 2026-12-22 · 实时监控
+
+[控制台](http://127.0.0.1:5173/?load) 显示当前采样，最近一轮可跳转 [Grafana](http://127.0.0.1:3000/d/fcpt/fcpt)。配置见 [部署说明](docs/setup.md)。本次重新启动后端后最近一轮已更新为监控预热，历史报告仍在本机。

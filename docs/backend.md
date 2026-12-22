@@ -136,3 +136,36 @@ sequenceDiagram
 ### V0.3 · 2026-12-22 · 场景标识
 
 创建场次允许可选 scenario，默认 F01，另接受 C01、C02-same 和 C02-distinct。当前由外部脚本驱动，模式仍为 manual。场次表保留场景标识，便于将数据库快照与报告关联。
+
+### V0.4 · 本机 k6 调度
+
+```mermaid
+sequenceDiagram
+    participant UI as 控制台
+    participant API as 单进程 FastAPI
+    participant K as k6
+    participant DB as PostgreSQL
+    UI->>API: POST /api/load 选择模板和倍率
+    API->>DB: 原子创建 RUNNING 场次和足额库存
+    API->>K: 固定脚本和本机地址
+    K->>API: 每次迭代一次购买
+    UI->>API: GET /api/load 查询最近场次
+    K-->>API: 逐请求事件与丢弃迭代数
+    API->>DB: 等待购买事务并写入终态
+```
+
+仅单实例运行。活动场次唯一索引防止与手动实验重叠。POST /api/load/{id}/stop 中止本轮并标记 ABORTED。控制端只接收预设场景和有限倍率。进程异常退出时保留日志，缺少摘要不可判成功。
+
+### V0.5 · 单进程采样
+```mermaid
+flowchart LR
+    A[购买处理计时与计数] --> B[每秒聚合]
+    C[psutil 主机和进程] --> B
+    D[pg_stat_activity] --> B
+    B --> E[GET /api/load]
+    B --> F[GET /metrics]
+    G[Prometheus] --> F
+    H[Grafana] --> G
+```
+
+购买处理计时覆盖进入业务函数至提交结束，排除请求解析、线程排队和网络。服务端每秒计算完成率、在途峰值与 P95/P99。CPU 按逻辑核数归一化。使用独立自动提交连接统计 fcpt 库中除采集器自身之外的会话及锁等待。锁等待为瞬时采样，短等待可能漏采。指标无场次标签，按时间窗关联。

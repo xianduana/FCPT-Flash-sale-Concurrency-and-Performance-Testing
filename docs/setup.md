@@ -34,3 +34,19 @@ npm.cmd run dev
 ```
 
 浏览器打开 http://127.0.0.1:5173 ，接口文档在 http://127.0.0.1:8000/docs 。当前为本机单进程开发环境，数据库迁移与应用暂用同一账号。后续压测前分离应用与只读对账权限。
+
+## V0.5 本地监控
+
+使用现有 fcpt-prometheus 和 fcpt-grafana 容器。Docker Desktop 启动后执行 docker start fcpt-prometheus fcpt-grafana。首次配置新建的同名专用容器时，在项目根目录执行以下步骤（会替换该容器默认采集配置）。
+
+```powershell
+docker cp monitoring/prometheus.yml fcpt-prometheus:/etc/prometheus/prometheus.yml
+docker exec fcpt-prometheus promtool check config /etc/prometheus/prometheus.yml
+docker exec -u 0 fcpt-grafana mkdir -p /etc/grafana/fcpt
+docker cp monitoring/dashboard.json fcpt-grafana:/etc/grafana/fcpt/dashboard.json
+docker cp monitoring/source.yml fcpt-grafana:/etc/grafana/provisioning/datasources/fcpt.yml
+docker cp monitoring/provider.yml fcpt-grafana:/etc/grafana/provisioning/dashboards/fcpt.yml
+docker restart fcpt-prometheus fcpt-grafana
+```
+
+在 Prometheus 查询 fcpt_rss 验证采集，Grafana 数据源 UID 为 fcpt-prom，仪表板 UID 为 fcpt。
